@@ -92,7 +92,7 @@ stdenv.mkDerivation (finalAttrs: {
   # passing the same sublicense terms on to recipients.
   # https://support.brother.co.jp/j/s/support/agreement/agree_sane.html
   meta = {
-    homepage = "https://support.brother.co.jp/j/b/producttop.aspx?c=jp&lang=ja&prod=dcp750cn";
+    homepage = "https://www.brother.com";
     downloadPage = "https://support.brother.co.jp/j/b/downloadlist.aspx?c=jp&lang=ja&prod=dcp750cn&os=128";
     description = "SANE backend driver for Brother scanners";
     sourceProvenance = with lib.sourceTypes; [ binaryNativeCode ];

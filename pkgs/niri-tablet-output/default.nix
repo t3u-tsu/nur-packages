@@ -59,7 +59,7 @@ stdenv.mkDerivation (finalAttrs: {
   '';
 
   meta = {
-    homepage = "https://github.com/t3u-tsu/nur-packages";
+    homepage = "https://github.com/t3u-tsu/nur-packages/tree/main/pkgs/niri-tablet-output";
     description = "Cycle niri pen tablet output mapping with a Wayland border flash";
     license = lib.licenses.mit;
     platforms = lib.platforms.linux;

@@ -50,7 +50,7 @@ stdenv.mkDerivation (finalAttrs: {
 
   meta = {
     description = "Remap Wacom Intuos3 pad ExpressKeys and touch strips via evdev/uinput";
-    homepage = "https://github.com/t3u-tsu/nur-packages";
+    homepage = "https://github.com/t3u-tsu/nur-packages/tree/main/pkgs/intuos3-pad-remap";
     license = lib.licenses.mit;
     platforms = lib.platforms.linux;
     mainProgram = "intuos3-pad-remap";
