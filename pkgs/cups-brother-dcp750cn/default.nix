@@ -193,7 +193,7 @@ stdenv.mkDerivation (finalAttrs: {
     # source, plus i386 filter binaries under the Brother driver EULA, which
     # grants a royalty-free, non-exclusive right to copy, redistribute,
     # modify and publish the software.
-    license = [
+    license = lib.licenses.AND [
       lib.licenses.gpl2Plus
       lib.licenses.unfreeRedistributable
     ];
@@ -205,6 +205,7 @@ stdenv.mkDerivation (finalAttrs: {
       {
         name = "t3u";
         github = "t3u-tsu";
+        githubId = 193224854;
       }
     ];
   };

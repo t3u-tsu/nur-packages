@@ -58,6 +58,7 @@ stdenv.mkDerivation (finalAttrs: {
       {
         name = "t3u";
         github = "t3u-tsu";
+        githubId = 193224854;
       }
     ];
   };

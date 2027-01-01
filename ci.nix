@@ -24,13 +24,15 @@ let
     || n == "darwinModules"
     || n == "flakeModules";
   isDerivation = p: isAttrs p && p ? type && p.type == "derivation";
-  isBuildable =
-    p:
-    let
-      licenseFromMeta = p.meta.license or [ ];
-      licenseList = if builtins.isList licenseFromMeta then licenseFromMeta else [ licenseFromMeta ];
-    in
-    !(p.meta.broken or false) && builtins.all (license: license.free or true) licenseList;
+  isFreeLicense =
+    license:
+    if builtins.isList license then
+      builtins.all isFreeLicense license
+    else if builtins.isAttrs license && license ? licenseType then
+      pkgs.lib.licenses.isFree license
+    else
+      license.free or true;
+  isBuildable = p: !(p.meta.broken or false) && isFreeLicense (p.meta.license or [ ]);
   isCacheable = p: !(p.preferLocalBuild or false);
   shouldRecurseForDerivations = p: isAttrs p && p.recurseForDerivations or false;
 

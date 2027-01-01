@@ -94,11 +94,11 @@ stdenv.mkDerivation (finalAttrs: {
   meta = {
     homepage = "https://support.brother.co.jp/j/b/producttop.aspx?c=jp&lang=ja&prod=dcp750cn";
     downloadPage = "https://support.brother.co.jp/j/b/downloadlist.aspx?c=jp&lang=ja&prod=dcp750cn&os=128";
-    description = "Brother brscan2 SANE backend driver";
+    description = "SANE backend driver for Brother scanners";
     sourceProvenance = with lib.sourceTypes; [ binaryNativeCode ];
-    license = with lib.licenses; [
-      gpl2Plus
-      unfree
+    license = lib.licenses.AND [
+      lib.licenses.gpl2Plus
+      lib.licenses.unfree
     ];
     platforms = [ "x86_64-linux" ];
     mainProgram = "brsaneconfig2";
@@ -106,6 +106,7 @@ stdenv.mkDerivation (finalAttrs: {
       {
         name = "t3u";
         github = "t3u-tsu";
+        githubId = 193224854;
       }
     ];
   };
