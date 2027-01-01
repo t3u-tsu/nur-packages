@@ -1,4 +1,6 @@
 name: "Build and check"
+permissions:
+  contents: read
 on:
   pull_request:
   push:
@@ -44,3 +46,10 @@ jobs:
       run: nix flake check --no-build --no-write-lock-file
     - name: Build nix packages
       run: nix shell -f '<nixpkgs>' nix-build-uncached -c nix-build-uncached ci.nix -A cacheOutputs
+  update-nur:
+    needs: tests
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger NUR update
+        run: curl -XPOST "https://nur-update.nix-community.org/update?repo=t3u"

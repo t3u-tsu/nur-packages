@@ -43,7 +43,7 @@ in
     package = lib.mkOption {
       type = lib.types.package;
       default = pkgs.callPackage ../pkgs/intuos3-pad-remap { };
-      defaultText = lib.literalExpression "pkgs.nur.repos.t3u-tsu.intuos3-pad-remap";
+      defaultText = lib.literalExpression "pkgs.nur.repos.t3u.intuos3-pad-remap";
       description = "The intuos3-pad-remap package to use.";
     };
 

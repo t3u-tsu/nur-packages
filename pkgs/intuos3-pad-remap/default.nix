@@ -54,5 +54,11 @@ stdenv.mkDerivation (finalAttrs: {
     license = lib.licenses.mit;
     platforms = lib.platforms.linux;
     mainProgram = "intuos3-pad-remap";
+    maintainers = [
+      {
+        name = "t3u";
+        github = "t3u-tsu";
+      }
+    ];
   };
 })

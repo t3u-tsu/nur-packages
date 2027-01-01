@@ -99,7 +99,7 @@ in
     package = lib.mkOption {
       type = lib.types.package;
       default = pkgs.callPackage ../pkgs/brscan2 { };
-      defaultText = lib.literalExpression "pkgs.nur.repos.t3u-tsu.brscan2";
+      defaultText = lib.literalExpression "pkgs.nur.repos.t3u.brscan2";
       description = "The brscan2 package to use.";
     };
 

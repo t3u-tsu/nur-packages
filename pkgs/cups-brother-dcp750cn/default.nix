@@ -201,5 +201,11 @@ stdenv.mkDerivation (finalAttrs: {
       "x86_64-linux"
       "i686-linux"
     ];
+    maintainers = [
+      {
+        name = "t3u";
+        github = "t3u-tsu";
+      }
+    ];
   };
 })

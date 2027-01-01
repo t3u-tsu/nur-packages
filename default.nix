@@ -1,10 +1,11 @@
+# This file describes the repository contents. Packages are derivations;
+# lib, overlays and nixosModules are special NUR namespaces.
 {
   pkgs ? import <nixpkgs> { },
-  lib ? pkgs.lib,
 }:
 
 {
-  lib = import ./lib { inherit lib; };
+  lib = import ./lib { inherit pkgs; };
   nixosModules = import ./nixos-modules;
   overlays = import ./overlays;
 

@@ -45,6 +45,11 @@ stdenv.mkDerivation (finalAttrs: {
   checkPhase = ''
     runHook preCheck
     ysh -n tablet-output.ysh >/dev/null
+    ysh tablet-output.ysh --help >/dev/null
+    if ./niri-output-flash >/dev/null 2>&1; then
+      echo "expected niri-output-flash without arguments to fail" >&2
+      exit 1
+    fi
     runHook postCheck
   '';
 
@@ -59,5 +64,11 @@ stdenv.mkDerivation (finalAttrs: {
     license = lib.licenses.mit;
     platforms = lib.platforms.linux;
     mainProgram = "niri-tablet-output";
+    maintainers = [
+      {
+        name = "t3u";
+        github = "t3u-tsu";
+      }
+    ];
   };
 })

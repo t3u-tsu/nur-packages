@@ -102,5 +102,11 @@ stdenv.mkDerivation (finalAttrs: {
     ];
     platforms = [ "x86_64-linux" ];
     mainProgram = "brsaneconfig2";
+    maintainers = [
+      {
+        name = "t3u";
+        github = "t3u-tsu";
+      }
+    ];
   };
 })
