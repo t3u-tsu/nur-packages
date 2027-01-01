@@ -1,4 +1,7 @@
-{ pkgs ? null, lib ? if pkgs != null then pkgs.lib else throw "nur-packages/lib requires either `lib` or `pkgs`" }:
+{
+  pkgs ? null,
+  lib ? if pkgs != null then pkgs.lib else throw "nur-packages/lib requires either `lib` or `pkgs`",
+}:
 
 {
   /*

@@ -38,6 +38,8 @@ jobs:
           --drv-path --show-trace \
           -I nixpkgs=$(nix-instantiate --find-file nixpkgs) \
           -I $PWD
+    - name: Check formatting
+      run: nix fmt -- --ci
     - name: Check flake outputs
       run: nix flake check --no-build --no-write-lock-file
     - name: Build nix packages
