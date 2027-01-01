@@ -86,6 +86,8 @@ stdenv.mkDerivation (finalAttrs: {
     grep -q 'ATTRS{idProduct}=="01be"' $out/etc/udev/rules.d/60-brother-brscan2.rules
   '';
 
+  passthru.saneBackendNames = [ "brother2" ];
+
   # Brother's SANE EULA mixes GPLv2 and non-GPL modules and requires
   # passing the same sublicense terms on to recipients.
   # https://support.brother.co.jp/j/s/support/agreement/agree_sane.html
