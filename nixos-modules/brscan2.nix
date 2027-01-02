@@ -8,30 +8,33 @@
 let
   cfg = config.hardware.sane.brscan2;
 
-  nonPipeLineStr = lib.types.strMatching "[^|\n]+";
+  scannerNameStr = lib.types.strMatching "[A-Za-z0-9._-]+";
+  modelStr = lib.types.strMatching "[A-Za-z0-9][A-Za-z0-9 ._+()/=-]*";
+  ipv4Str = lib.types.strMatching "((25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\\.){3}(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])";
+  nodenameStr = lib.types.strMatching "[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)*";
 
   netDeviceOpts =
     { name, ... }:
     {
       options = {
         name = lib.mkOption {
-          type = nonPipeLineStr;
+          type = scannerNameStr;
           default = name;
           description = "The name the network scanner will be referred to.";
         };
         model = lib.mkOption {
-          type = nonPipeLineStr;
+          type = modelStr;
           example = "DCP-750CN";
           description = "Scanner model as quoted in Brsane2.ini or models2/*.ini.";
         };
         ip = lib.mkOption {
-          type = lib.types.nullOr nonPipeLineStr;
+          type = lib.types.nullOr ipv4Str;
           default = null;
           example = "192.168.42.60";
           description = "IPv4 address of the scanner; set exactly one of ip or nodename.";
         };
         nodename = lib.mkOption {
-          type = lib.types.nullOr nonPipeLineStr;
+          type = lib.types.nullOr nodenameStr;
           default = null;
           example = "scanner.example.org";
           description = "Hostname of the scanner; set exactly one of ip or nodename.";
@@ -61,18 +64,20 @@ let
     else
       pkgs.runCommand "brscan2-sane-dir"
         {
-          inherit netDeviceLines;
+          inherit brscan2SaneDir netDeviceLines;
+          passAsFile = [ "netDeviceLines" ];
         }
         ''
-          mkdir -p $out
-          for entry in ${brscan2SaneDir}/*; do
+          mkdir -p "$out"
+          for entry in "$brscan2SaneDir"/*; do
             entryName=$(basename "$entry")
             [ "$entryName" = brsanenetdevice2.cfg ] && continue
             ln -s "$entry" "$out/$entryName"
           done
-          : > $out/brsanenetdevice2.cfg
-          while IFS='|' read -r name model address; do
-            pid=$(awk -F, -v target="\"$model\"" '
+          : > "$out/brsanenetdevice2.cfg"
+          while IFS='|' read -r name model address || [ -n "$name" ]; do
+            pid=$(TARGET_MODEL="\"$model\"" awk -F, '
+              BEGIN { target = ENVIRON["TARGET_MODEL"] }
               $1 ~ /^0x[0-9a-fA-F]+[[:space:]]*$/ {
                 m = $4
                 gsub(/^[[:space:]]+|[[:space:]]+$/, "", m)
@@ -84,12 +89,12 @@ let
                 }
               }
               END { if (!found) exit 1 }
-            ' ${brscan2SaneDir}/Brsane2.ini ${brscan2SaneDir}/models2/*.ini) || {
-              echo "brscan2: model \"$model\" not found in Brsane2.ini or models2/*.ini" >&2
+            ' "$brscan2SaneDir/Brsane2.ini" "$brscan2SaneDir"/models2/*.ini) || {
+              printf 'brscan2: model "%s" not found in Brsane2.ini or models2/*.ini\n' "$model" >&2
               exit 1
             }
-            printf 'DEVICE=%s , "%s" , 0x4f9:%s , %s \n' "$name" "$model" "$pid" "$address" >> $out/brsanenetdevice2.cfg
-          done <<< "$netDeviceLines"
+            printf 'DEVICE=%s , "%s" , 0x4f9:%s , %s \n' "$name" "$model" "$pid" "$address" >> "$out/brsanenetdevice2.cfg"
+          done < "$netDeviceLinesPath"
         '';
 in
 {
@@ -131,9 +136,10 @@ in
     };
 
     # The brscan2 backend opens /usr/local/Brother/sane/{Brsane2.ini,models2},
-    # a fixed path environment.etc cannot map.
-    systemd.tmpfiles.rules = [
-      "L+ /usr/local/Brother/sane - - - - ${saneDir}"
-    ];
+    # a fixed path environment.etc cannot map; L+ keeps the symlink updated
+    # across NixOS generations.
+    systemd.tmpfiles.settings."10-brscan2"."/usr/local/Brother/sane"."L+" = {
+      argument = "${saneDir}";
+    };
   };
 }

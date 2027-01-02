@@ -66,6 +66,7 @@ stdenv.mkDerivation (finalAttrs: {
       --replace-fail 'strcpy( command_array[i].option ,option);' 'strncpy(command_array[i].option, option, sizeof(command_array[i].option)-1); command_array[i].option[sizeof(command_array[i].option)-1] = 0;' \
       --replace-fail 'strcpy( command_array[i].value  ,value);' 'strncpy(command_array[i].value, value, sizeof(command_array[i].value)-1); command_array[i].value[sizeof(command_array[i].value)-1] = 0;'
     cc -o brcupsconfpt1 ink3_GPL_src_101-1/cupswrapper${model}_src/brcupsconfig/brcupsconfig.c
+    cc -O2 -Wall -Wextra -DRC_BASENAME=\"br${model}rc\" -o brprintconf_${model} ${./brprintconf.c}
 
     runHook postBuild
   '';
@@ -90,40 +91,11 @@ stdenv.mkDerivation (finalAttrs: {
 
     # The proprietary i386 brprintconf binary links fopen@GLIBC_2.1 and
     # rename@GLIBC_2.0 so libredirect cannot intercept its writes to
-    # /usr/local/Brother; remove it and provide a shim targeting BR_JOB_INF.
+    # /usr/local/Brother; remove it and provide a native shim targeting BR_JOB_INF.
     rm -f $out/usr/bin/brprintconf_${model}
     rm -f ${modelDir}/inf/setupPrintcapij
     rmdir --ignore-fail-on-non-empty $out/usr/bin
-    cat > $out/bin/brprintconf_${model} <<'EOF'
-    #!${stdenv.shell}
-    rc="''${BR_JOB_INF:?}/br${model}rc"
-    case "$1" in
-      -md) key=Media ;;
-      -reso) key=RResolution ;;
-      -bidir) key=BiDirPrint ;;
-      -mirro) key=MirrorPrint ;;
-      -pt) key=PaperType ;;
-      -thick) key=PaperThick ;;
-      -feed) key=PaperSource ;;
-      -copy) key=Copies ;;
-      -corm) key=ColorOrMono ;;
-      -collate) key=Collate ;;
-      -doc) key=Document ;;
-      -cm) key=ColorMatch ;;
-      -ht) key=HalfTone ;;
-      -ce) key=ColorEnhance ;;
-      -sd) key=SlowDrying ;;
-      -brit) key=Brightness ;;
-      -cont) key=Contrast ;;
-      -red) key=RedKey ;;
-      -green) key=GreenKey ;;
-      -blue) key=BlueKey ;;
-      *) exit 0 ;;
-    esac
-    val=$(printf '%s' "$2" | sed 's/[&\|]/\\&/g')
-    sed -i "s|^''${key}=.*|''${key}=''${val}|" "$rc"
-    EOF
-    chmod +x $out/bin/brprintconf_${model}
+    install -m 0755 brprintconf_${model} $out/bin/brprintconf_${model}
 
     wrapProgram ${modelDir}/lpd/filter${model} \
       --prefix PATH ":" ${
@@ -181,10 +153,34 @@ stdenv.mkDerivation (finalAttrs: {
     runHook postInstall
   '';
 
+  doInstallCheck = true;
+
+  installCheckPhase = ''
+    runHook preInstallCheck
+
+    test -s "$out/share/cups/model/br${model}.ppd"
+    test -x "$out/lib/cups/filter/brlpdwrapper${model}"
+    test -x "${modelDir}/cupswrapper/brcupsconfpt1"
+
+    test_inf=$(mktemp -d)
+    cp -r "${modelDir}/inf/." "$test_inf/"
+    chmod -R u+w "$test_inf"
+    BR_JOB_INF="$test_inf" "$out/bin/brprintconf_${model}" -pt 'A4&Test|1\2'
+    grep -Fx 'PaperType=A4&Test|1\2' "$test_inf/br${model}rc" >/dev/null
+    if BR_JOB_INF="$test_inf" "$out/bin/brprintconf_${model}" -pt $'A4\nCopies=99' 2>/dev/null; then
+      echo "expected brprintconf_${model} to reject multiline values" >&2
+      exit 1
+    fi
+    rm -rf "$test_inf"
+
+    runHook postInstallCheck
+  '';
+
   meta = {
     homepage = "https://support.brother.co.jp/j/b/producttop.aspx?c=jp&lang=ja&prod=${model}";
     downloadPage = "https://support.brother.co.jp/j/b/downloadlist.aspx?c=jp&lang=ja&prod=${model}&os=128";
     description = "Brother DCP-750CN LPR and CUPS printer driver";
+    mainProgram = "brprintconf_${model}";
     sourceProvenance = with lib.sourceTypes; [
       binaryNativeCode
       fromSource

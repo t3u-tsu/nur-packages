@@ -778,7 +778,8 @@ int main(int argc, char **argv) {
 	struct config cfg;
 	init_config(&cfg);
 	if (!load_config(config_path, &cfg)) {
-		return EXIT_FAILURE;
+		// EX_CONFIG (78) distinguishes invalid config from transient runtime errors.
+		return 78;
 	}
 
 	if (device_override) {
