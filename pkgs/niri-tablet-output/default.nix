@@ -50,6 +50,10 @@ stdenv.mkDerivation (finalAttrs: {
       echo "expected niri-output-flash without arguments to fail" >&2
       exit 1
     fi
+    if ./niri-output-flash DP-1 not-a-color >/dev/null 2>&1; then
+      echo "expected niri-output-flash with invalid color to fail" >&2
+      exit 1
+    fi
     runHook postCheck
   '';
 

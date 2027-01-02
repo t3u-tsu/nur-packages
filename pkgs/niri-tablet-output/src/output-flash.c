@@ -3,6 +3,7 @@
 #include <errno.h>
 #include <stdbool.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/mman.h>
@@ -323,8 +324,9 @@ int main(int argc, char **argv) {
 
 	const char *target_name = argv[1];
 	struct rgb color = { DEFAULT_RED, DEFAULT_GREEN, DEFAULT_BLUE };
-	if (argc >= 3) {
-		parse_hex_color(argv[2], &color);
+	if (argc >= 3 && !parse_hex_color(argv[2], &color)) {
+		fprintf(stderr, "niri-output-flash: invalid hex color: %s\n", argv[2]);
+		return 1;
 	}
 
 	struct wl_display *display = wl_display_connect(NULL);
@@ -336,16 +338,18 @@ int main(int argc, char **argv) {
 	struct wl_registry *registry = wl_display_get_registry(display);
 	wl_registry_add_listener(registry, &registry_listener, &state);
 
-	// First roundtrip binds globals; second receives wl_output.name events.
-	wl_display_roundtrip(display);
-	wl_display_roundtrip(display);
-
 	int exit_code = 0;
 	struct wl_surface *surface = NULL;
 	struct zwlr_layer_surface_v1 *layer_surface = NULL;
 	struct wl_buffer *buffer = NULL;
 	uint32_t *pixels = MAP_FAILED;
 	size_t buffer_size = 0;
+
+	// First roundtrip binds globals; second receives wl_output.name events.
+	if (wl_display_roundtrip(display) == -1 || wl_display_roundtrip(display) == -1) {
+		exit_code = 1;
+		goto cleanup;
+	}
 
 	if (state.compositor == NULL || state.shm == NULL || state.layer_shell == NULL) {
 		exit_code = 1;
@@ -354,6 +358,7 @@ int main(int argc, char **argv) {
 
 	struct wl_output *target_output = find_output(state.outputs, target_name);
 	if (target_output == NULL) {
+		exit_code = 1;
 		goto cleanup;
 	}
 
@@ -394,10 +399,17 @@ int main(int argc, char **argv) {
 	zwlr_layer_surface_v1_add_listener(layer_surface, &layer_surface_listener, &state);
 	wl_surface_commit(surface);
 
-	while (!state.configured && !state.closed && wl_display_dispatch(display) != -1) {
+	int dispatch_status = 0;
+	while (!state.configured && !state.closed) {
+		dispatch_status = wl_display_dispatch(display);
+		if (dispatch_status == -1) {
+			break;
+		}
 	}
-	if (state.closed || state.width == 0 || state.height == 0 || state.width > MAX_SURFACE_DIM
+	if (dispatch_status == -1 || !state.configured || state.closed || state.width == 0
+	    || state.height == 0 || state.width > MAX_SURFACE_DIM
 	    || state.height > MAX_SURFACE_DIM) {
+		exit_code = 1;
 		goto cleanup;
 	}
 

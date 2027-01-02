@@ -11,7 +11,7 @@ func configDir() {
 }
 
 func tabletConfigPath() {
-  return ("$[configDir()]/niri/tablet.kdl")
+  return ("$[configDir()]/niri/tablet-output.kdl")
 }
 
 proc printUsage {
@@ -40,20 +40,13 @@ proc focusedOutputName(; out) {
   call out->setValue('')
 }
 
-proc writeTabletConfig(output_name) {
+proc writeTabletConfigFile(content) {
   var target = tabletConfigPath()
   var dir = "$[configDir()]/niri"
   mkdir -p $dir
 
-  var tmp = $(mktemp "$dir/.tablet.kdl.XXXXXX")
+  var tmp = $(mktemp "$dir/.tablet-output.kdl.XXXXXX")
   try {
-    var content = """
-      input {
-          tablet {
-              map-to-output "$output_name"
-          }
-      }
-      """
     write --end '' -- $content > $tmp
     mv -f $tmp $target
   }
@@ -62,6 +55,17 @@ proc writeTabletConfig(output_name) {
     rm -f $tmp
     return $code
   }
+}
+
+proc writeTabletConfig(output_name) {
+  var content = """
+    input {
+        tablet {
+            map-to-output "$output_name"
+        }
+    }
+    """
+  writeTabletConfigFile $content
 }
 
 proc mapOutput(flash_color; argv) {
@@ -142,7 +146,9 @@ proc toggleOutput(default_output, flash_color) {
 }
 
 proc resetOutput(default_output, flash_color) {
-  rm -f $[tabletConfigPath()]
+  # Truncate instead of deleting so `include "tablet-output.kdl"` in niri config
+  # does not fail when no mapping is active.
+  writeTabletConfigFile ''
   niri msg action load-config-file
   if (default_output !== '') {
     flashOutput $default_output $flash_color
