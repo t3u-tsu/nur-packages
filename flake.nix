@@ -1,5 +1,5 @@
 {
-  description = "My personal NUR repository";
+  description = "Personal NUR repository for Brother printer/scanner drivers, Wacom/niri utilities, and YSH helpers";
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
     flake-parts.url = "github:hercules-ci/flake-parts";
