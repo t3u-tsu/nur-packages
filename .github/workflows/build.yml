@@ -21,9 +21,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - name: Checkout repository
-      uses: actions/checkout@v7
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
     - name: Install nix
-      uses: cachix/install-nix-action@v32
+      uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32
       with:
         nix_path: "${{ matrix.nixPath }}"
         extra_nix_config: |
@@ -43,13 +43,24 @@ jobs:
     - name: Check formatting
       run: nix fmt -- --ci
     - name: Check flake outputs
-      run: nix flake check --no-build --no-write-lock-file
+      run: |
+        nixpkgs_url="${{ matrix.nixPath }}"
+        nixpkgs_url="${nixpkgs_url#nixpkgs=}"
+        nix flake check --all-systems --no-build --no-write-lock-file \
+          --override-input nixpkgs "$nixpkgs_url"
+        nix flake check --no-write-lock-file \
+          --override-input nixpkgs "$nixpkgs_url"
     - name: Build nix packages
       run: nix shell -f '<nixpkgs>' nix-build-uncached -c nix-build-uncached ci.nix -A cacheOutputs
+    - name: Build unfree packages
+      env:
+        NIXPKGS_ALLOW_UNFREE: "1"
+      run: nix-build --no-out-link -A brscan2 -A cups-brother-dcp750cn
   update-nur:
     needs: tests
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - name: Trigger NUR update
-        run: curl -XPOST "https://nur-update.nix-community.org/update?repo=t3u"
+        # Add --fail once nix-community/NUR#1348 is merged.
+        run: curl --silent --show-error -XPOST "https://nur-update.nix-community.org/update?repo=t3u"

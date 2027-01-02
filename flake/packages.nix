@@ -1,22 +1,30 @@
 {
-  inputs,
   lib,
   ...
 }:
+let
+  isFreeLicense =
+    license:
+    if builtins.isList license then
+      builtins.all isFreeLicense license
+    else if builtins.isAttrs license && license ? licenseType then
+      lib.licenses.isFree license
+    else
+      license.free or true;
+in
 {
   perSystem =
-    { system, ... }:
+    { pkgs, ... }:
     let
-      # Flake outputs are evaluated by `nix flake check` without the host's
-      # nixpkgs config; allow the repository's unfree drivers there as well.
-      pkgs = import inputs.nixpkgs {
-        inherit system;
-        config.allowUnfree = true;
-      };
       nurAttrs = import ../default.nix { inherit pkgs; };
+      isExposedPackage =
+        v:
+        lib.isDerivation v
+        && lib.meta.availableOn pkgs.stdenv.hostPlatform v
+        && isFreeLicense (v.meta.license or [ ]);
     in
     {
       legacyPackages = nurAttrs;
-      packages = lib.filterAttrs (_: v: lib.isDerivation v) nurAttrs;
+      packages = lib.filterAttrs (_: isExposedPackage) nurAttrs;
     };
 }
